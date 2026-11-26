@@ -1,8 +1,10 @@
-"""Геометрія приміщення: прямокутники, перешкоди."""
+"""Геометрія приміщення: прямокутники, перешкоди, сітка точок підлоги."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Tuple
+from typing import Iterable, List, Tuple
+
+import numpy as np
 
 Point = Tuple[float, float]
 
@@ -38,3 +40,24 @@ class Room:
     @property
     def view_blockers(self) -> List[Obstacle]:
         return [o for o in self.obstacles if o.blocks_view]
+
+
+class FloorGrid:
+    """Будує розрахункові точки підлоги, вільні від перешкод."""
+
+    def __init__(self, step: float, offset: float):
+        self.step = step
+        self.offset = offset
+
+    def build(self, room: Room) -> np.ndarray:
+        pts = [
+            (x, y)
+            for x in np.arange(self.offset, room.width, self.step)
+            for y in np.arange(self.offset, room.length, self.step)
+            if not self._occupied(room.obstacles, x, y)
+        ]
+        return np.array(pts)
+
+    @staticmethod
+    def _occupied(obstacles: Iterable[Obstacle], x: float, y: float) -> bool:
+        return any(o.rect.contains(x, y) for o in obstacles)
