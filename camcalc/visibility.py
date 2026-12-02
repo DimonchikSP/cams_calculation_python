@@ -1,12 +1,16 @@
-"""Правила видимості людини камерою. Кожне правило – окремий клас (Single Responsibility)."""
+"""Правила видимості людини камерою. Кожне правило – окремий клас (Single Responsibility),
+набір правил комбінується в CompositeVisibility (Open/Closed, Liskov)."""
 from __future__ import annotations
 
 import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import Sequence
+
+import numpy as np
 
 from .camera import CameraModel, Placement
-from .geometry import Point
+from .geometry import Obstacle, Point
 
 
 @dataclass(frozen=True)
@@ -52,3 +56,31 @@ class FullBodyVerticalRule(VisibilityRule):
         a_feet = math.degrees(math.atan2(h - self.feet, d))
         a_head = math.degrees(math.atan2(h - self.head, d))
         return ctx.tilt - half <= a_head and a_feet <= ctx.tilt + half
+
+
+class OcclusionRule(VisibilityRule):
+    """Промінь камера→точка не має проходити крізь перешкоди (перевірка дискретизацією відрізка)."""
+
+    def __init__(self, obstacles: Sequence[Obstacle], samples: int, t_min: float, t_max: float, eps: float):
+        self.obstacles = list(obstacles)
+        self.ts = np.linspace(t_min, t_max, samples)
+        self.eps = eps
+
+    def is_visible(self, ctx):
+        px, py = ctx.placement.x, ctx.placement.y
+        qx, qy = ctx.point
+        for o in self.obstacles:
+            for t in self.ts:
+                if o.rect.strictly_contains(px + (qx - px) * t, py + (qy - py) * t, self.eps):
+                    return False
+        return True
+
+
+class CompositeVisibility(VisibilityRule):
+    """Точка видима, якщо виконано всі правила (дешеві правила ставити першими)."""
+
+    def __init__(self, rules: Sequence[VisibilityRule]):
+        self.rules = list(rules)
+
+    def is_visible(self, ctx):
+        return all(rule.is_visible(ctx) for rule in self.rules)
