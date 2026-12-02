@@ -1,0 +1,29 @@
+# Virtual environments
+venv/
+.venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local settings, keys and passwords
+.env
+*.key
+*.pem
+*.p12
+
+# Logs
+*.log
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+.~lock.*#
+
+# Generated results
+cams.json
+cams.csv
